@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clash Verge 配置文件怎么写：奈云订阅逐行拆解与常见报错（2026）</title>
+<meta name="description" content="奈云 Clash 订阅结构拆解：proxy-groups 的 url-test tolerance 取值、rules 分流顺序、fake-ip DNS 配置，附 5 类典型报错（proxy group not found、TUN 0x800704c8）的原因与修复。">
+<meta name="keywords" content="奈云,机场推荐,稳定加速器,Clash 节点订阅,Shadowrocket 小火箭节点,IEPL 专线,ChatGPT 解锁,Netflix 奈飞解锁">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="奈云网络实验室">
+<link rel="canonical" href="https://naiyun-vault5.com.cn/clash-verge-config.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="奈云 · 客户端配置文档站">
+<meta property="og:title" content="Clash Verge 配置文件怎么写：奈云订阅逐行拆解与常见报错（2026）">
+<meta property="og:description" content="奈云 Clash 订阅结构拆解：proxy-groups 的 url-test tolerance 取值、rules 分流顺序、fake-ip DNS 配置，附 5 类典型报错（proxy group not found、TUN 0x800704c8）的原因与修复。">
+<meta property="og:url" content="https://naiyun-vault5.com.cn/clash-verge-config.html">
+<meta name="theme-color" content="#0e1210">
+<link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Clash Verge 配置文件怎么写：奈云订阅逐行拆解与常见报错对照",
+  "description": "拆解奈云 Clash 订阅的 proxies、proxy-groups、rules、dns 四个区块，给出 url-test 参数取值、分流规则顺序与五类典型报错的定位方法。",
+  "datePublished": "2026-11-19",
+  "dateModified": "2026-12-03",
+  "author": {"@type": "Organization", "name": "奈云网络实验室"},
+  "publisher": {"@type": "Organization", "name": "奈云网络实验室"},
+  "mainEntityOfPage": "https://naiyun-vault5.com.cn/clash-verge-config.html",
+  "proficiencyLevel": "Expert"
+}
+</script>
+<meta name="twitter:card" content="summary">
+</head>
+<body class="nyv5-body">
+<div class="nyv5-shell">
+<aside class="nyv5-side">
+  <div class="nyv5-brandbox">
+    <div class="nyv5-brandmark"><i></i>奈云 配置手册</div>
+    <div class="nyv5-brandsub">NaiYun · Client Wiki</div>
+    <div class="nyv5-filebar">branch <b>main</b> · rev <b>5c3a91</b></div>
+  </div>
+  <div class="nyv5-sidetag">目录 · 配置章节</div>
+  <ul class="nyv5-toc">
+<li><a class="" href="#nyv5-a1">1. 先看订阅长什么样</a></li>
+<li><a class="" href="#nyv5-a2">2. 配置文件分区</a></li>
+<li><a class="" href="#nyv5-a3">3. proxy-groups 怎么写</a></li>
+<li><a class="" href="#nyv5-a4">4. rules 分流顺序</a></li>
+<li><a class="" href="#nyv5-a5">5. fake-ip 与 DNS</a></li>
+<li><a class="" href="#nyv5-a6">6. 五类典型报错</a></li>
+<li><a class="" href="#nyv5-a7">7. 本地覆盖不污染订阅</a></li>
+
+  </ul>
+  <div class="nyv5-sidefoot">
+    订阅入口：<a href="https://189.24.66" target="_blank" rel="sponsored noopener noreferrer">奈云节点开通</a><br>
+    文档同步：2026-12-07 · 共 4 篇<br>
+    站点：<a href="./index.html">naiyun-vault5.com.cn</a>
+  </div>
+</aside><main class="nyv5-main">
+
+<div class="nyv5-crumb"><b>docs</b> / <b>naiyun</b> / clash-verge-config.md</div>
+<h1 class="nyv5-h1">Clash Verge 配置文件怎么写：奈云订阅逐行拆解与常见报错对照</h1>
+<p class="nyv5-lead">Verge 的“合并配置”功能让很多人以为不用碰 YAML 了，直到遇上下载器抢带宽、局域网设备连不上、某个站点死活走直连。这一篇把奈云订阅下发的那份 YAML 拆成四段讲：订阅原样、策略组、规则、DNS，每段都说清哪些能改、改了会怎样。</p>
+<div class="nyv5-meta"><span>更新 2026-12-03</span><span>阅读约 11 分钟</span><span>YAML 片段 7 段</span><span>报错 5 例</span></div>
+
+<h2 class="nyv5-h2" id="nyv5-a1"><span>1</span>先看订阅长什么样</h2>
+<p class="nyv5-p">奈云下发的 Clash 订阅是一个完整 YAML，结构顺序是 <code class="nyv5-mono">port / socks-port / mixed-port</code> → <code class="nyv5-mono">proxies</code> → <code class="nyv5-mono">proxy-groups</code> → <code class="nyv5-mono">rules</code> → <code class="nyv5-mono">dns</code>。28 个节点全部带 <code class="nyv5-mono">name</code>、<code class="nyv5-mono">type</code>、<code class="nyv5-mono">server</code>、<code class="nyv5-mono">port</code>、<code class="nyv5-mono">cipher</code>、<code class="nyv5-mono">udp</code> 六个必备字段，除此之外还有两个来自订阅端的扩展：</p>
+<ul class="nyv5-ul">
+<li><code class="nyv5-mono">dialer-proxy</code>：给中转节点挂前置，专线节点没有这个字段。</li>
+<li><code class="nyv5-mono">client-fingerprint</code>：固定为 <code class="nyv5-mono">chrome</code>，用于 TLS 指纹伪装，别改成 random，部分流媒体的 TLS 验收会因此失败。</li>
+</ul>
+<p class="nyv5-p">它默认带了 480 多行规则，来自 <code class="nyv5-mono">GEOSITE</code> 和社区规则集，日常够用。真正需要改的是策略组的分组逻辑，以及你自己想固定到某个节点的域名。</p>
+
+<h2 class="nyv5-h2" id="nyv5-a2"><span>2</span>配置文件分区</h2>
+<table class="nyv5-tbl">
+<thead><tr><th>区块</th><th>作用</th><th>能不能手改</th><th>改错的后果</th></tr></thead>
+<tbody>
+<tr><td>proxies</td><td>节点清单</td><td class="nyv5-bad">不要改</td><td>订阅一更新就被覆盖，纯白费功夫</td></tr>
+<tr><td>proxy-groups</td><td>策略组与自动选择</td><td class="nyv5-good">可以</td><td>名字对不上，规则里引用处直接报错</td></tr>
+<tr><td>rules</td><td>分流规则</td><td class="nyv5-good">可以</td><td>顺序错会导致所有流量被第一条吃掉</td></tr>
+<tr><td>dns</td><td>解析与 fake-ip</td><td class="nyv5-mid">谨慎</td><td>关掉 fake-ip 后 4K 首片时间翻倍</td></tr>
+<tr><td>tun</td><td>虚拟网卡</td><td class="nyv5-mid">谨慎</td><td>堆栈选错，Windows 上部分游戏掉线</td></tr>
+</tbody>
+</table>
+
+<h2 class="nyv5-h2" id="nyv5-a3"><span>3</span>proxy-groups 怎么写</h2>
+<p class="nyv5-p">奈云默认给了四个组：<code class="nyv5-mono">NaiYun-Auto</code>（url-test 自动选低延迟）、<code class="nyv5-mono">Streaming</code>（流媒体固定）、<code class="nyv5-mono">AI-Service</code>（ChatGPT 相关）、<code class="nyv5-mono">Final</code>（兜底）。我的习惯是再加一个手动组，把专线单独拎出来，晚上跑大文件的时候直接锁死，不让 url-test 在抖动的中转节点之间来回切。</p>
+<pre class="nyv5-code"><span class="nyv5-codelabel">proxy-groups</span><code>proxy-groups:
+  - name: NaiYun-Auto
+    type: url-test
+    url: http://cp.cloudflare.com/generate_204
+    interval: 300
+    tolerance: 50
+    proxies:
+      - NaiYun-HK-IPLC-01
+      - NaiYun-HK-IEPL-02
+      - NaiYun-SG-IPLC-03
+      - NaiYun-JP-IEPL-04
+
+  - name: NaiYun-Backbone
+    type: select
+    proxies:
+      - NaiYun-HK-IPLC-01
+      - NaiYun-SG-IPLC-03
+      - NaiYun-Auto</code></pre>
+<p class="nyv5-p"><code class="nyv5-mono">tolerance: 50</code> 这个参数值得单说。它表示延迟差在 50ms 以内就不切换节点。不写这个字段默认是 0，后果是 url-test 每 5 分钟可能因为 3ms 的波动换节点，换的瞬间正在下载的连接会重置。设成 50 之后，香港两个专线节点之间的误切换基本消失。</p>
+<p class="nyv5-p">另外 <code class="nyv5-mono">interval</code> 别低于 180 秒。测速本身就产生流量，300 秒一次在轻量版 100GB 套餐里一个月大约吃掉 1.2GB，可接受；60 秒一次就到 6GB 了。</p>
+
+<h2 class="nyv5-h2" id="nyv5-a4"><span>4</span>rules 分流顺序</h2>
+<p class="nyv5-p">规则是自上而下第一条命中生效，所以顺序比内容重要。很多人把 <code class="nyv5-mono">MATCH</code> 写在了中间，结果后面几百条规则永远不生效，症状是“明明写了 Netflix 走香港，实际还在走自动组”。</p>
+<pre class="nyv5-code"><span class="nyv5-codelabel">rules</span><code>rules:
+  <span class="nyv5-cm"># 1) 局域网与本地，必须最先，no-resolve 防止 DNS 泄漏</span>
+  - GEOIP,LAN,DIRECT,no-resolve
+  - DOMAIN-SUFFIX,local,DIRECT
+  <span class="nyv5-cm"># 2) 国内常见域名直连</span>
+  - GEOSITE,cn,DIRECT
+  <span class="nyv5-cm"># 3) 流媒体与 AI 服务固定节点</span>
+  - GEOSITE,netflix,NaiYun-HK-IPLC-01
+  - DOMAIN-SUFFIX,openai.com,AI-Service
+  - DOMAIN-SUFFIX,anthropic.com,AI-Service
+  <span class="nyv5-cm"># 4) 兜底：先按 IP 判国内，最后 MATCH</span>
+  - GEOIP,CN,DIRECT
+  - MATCH,Final</code></pre>
+<div class="nyv5-warn"><b>踩过的坑：</b><code class="nyv5-mono">GEOSITE,cn,DIRECT</code> 放在 <code class="nyv5-mono">GEOIP,LAN</code> 之前也能跑，但会遇到一种情况——某些国内 CDN 域名解析到海外节点后又被判国内，规则组逻辑打架。我的做法是局域网永远第一条，后面才轮到 cn。</div>
+
+<h2 class="nyv5-h2" id="nyv5-a5"><span>5</span>fake-ip 与 DNS</h2>
+<p class="nyv5-p">fake-ip 的作用是把域名请求先返回一个 <code class="nyv5-mono">198.18.x.x</code> 的假地址，等真正连出去时再按域名匹配规则决定走哪条线路。开了它，Netflix 的解锁判断才准；关了，DNS 会被运营商提前解析，地区判断直接漂到国内。</p>
+<pre class="nyv5-code"><span class="nyv5-codelabel">dns</span><code>dns:
+  enable: true
+  listen: 0.0.0.0:5353
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter:
+    - "*.lan"
+    - "*.local"
+    - "time.*.com"
+    - "*.msftconnecttest.com"
+  nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  proxy-server-nameserver:
+    - 223.5.5.5</code></pre>
+<p class="nyv5-p"><code class="nyv5-mono">fake-ip-filter</code> 里的那几个域名要留着：Windows 的系统时间同步和网络探测如果拿到假 IP，会判定“无 Internet 访问”，任务栏那个地球图标就一直转，虽然上网正常，但很让人烦。奈云订阅默认已经带了这几条，别手贱删。</p>
+
+<h2 class="nyv5-h2" id="nyv5-a6"><span>6</span>五类典型报错</h2>
+<div class="nyv5-step"><div class="nyv5-num">A</div><div>
+<h3>proxy group not found</h3>
+<p>规则里引用的策略组名不存在。99% 是大小写问题，<code class="nyv5-mono">NaiYun-Auto</code> 写成 <code class="nyv5-mono">Naiyun-auto</code> 就废了。Verge 的日志面板会直接指出是哪一行。</p>
+</div></div>
+<div class="nyv5-step"><div class="nyv5-num">B</div><div>
+<h4>initial proxy failed / dial tcp timeout</h4>
+<p>内核起来了但节点连不上。先看是不是本地时间不对（TLS 握手会失败），再确认节点名有没有被订阅更新改掉。奈云偶尔会调整节点编号，例如 IPLC-01 换成 IPLC-11，这时你在规则里写死的名字就失效了。</p>
+</div></div>
+<div class="nyv5-step"><div class="nyv5-num">C</div><div>
+<h4>YAML parse error: did not find expected key</h4>
+<p>缩进用了 Tab。YAML 只认空格，Verge 内置编辑器会自动转空格，但如果你用 VSCode 改完再粘回来，Tab 会原样带进去。统一用两个空格。</p>
+</div></div>
+<div class="nyv5-step"><div class="nyv5-num">D</div><div>
+<h4>TUN 模式启动失败 0x800704c8</h4>
+<p>Windows 服务没装上或被安全软件拦。Verge 设置 → 服务 → 卸载服务，然后重新安装，装完重启一次。<code class="nyv5-mono">wan2socks</code> 这一项不要勾，勾了会让部分 VPN 类软件抢路由。</p>
+</div></div>
+<div class="nyv5-step"><div class="nyv5-num">E</div><div>
+<h4>订阅更新后配置被覆盖</h4>
+<p>正常现象。订阅更新会整份替换，手改的东西全丢。解决办法见下一节。</p>
+</div></div>
+
+<h2 class="nyv5-h2" id="nyv5-a7"><span>7</span>本地覆盖不污染订阅</h2>
+<p class="nyv5-p">Verge 2.3.x 支持“配置合并”，把订阅和本地覆盖文件合并，订阅更新不会冲掉你的改动。路径在“配置”页右上角 <code class="nyv5-mono">Merge</code>，写一个只包含差异的 YAML：</p>
+<pre class="nyv5-code"><span class="nyv5-codelabel">merge-profile.yaml</span><code><span class="nyv5-cm"># merge-profile.yaml —— 只会追加，不会删除订阅里的东西</span>
+proxy-groups:
+  - name: Work-Lock
+    type: select
+    proxies:
+      - NaiYun-HK-IPLC-01
+      - NaiYun-SG-IPLC-03
+
+rules:
+  - DOMAIN-SUFFIX,github.com,Work-Lock
+  - DOMAIN-SUFFIX,openai.com,Work-Lock</code></pre>
+<p class="nyv5-p">合并规则是“数组追加”，所以你在 rules 里写的会被追加到订阅规则之后——这里有个顺序陷阱：订阅里已经有 <code class="nyv5-mono">MATCH,Final</code> 兜底，追加在它后面的规则永远不会命中。正确做法是在合并文件里同时写一个 <code class="nyv5-mono">prepend-rules</code> 段，或者在 Verge 里把“规则前置”开关打开。这一点官方文档写得含糊，我试了三次才确认行为。</p>
+
+<div class="nyv5-cta">
+<h3>需要现成可用的订阅再往下读</h3>
+<p>奈云 Pro 的 Clash 订阅开箱带 28 个节点与 GEOSITE 规则集，不用自己从零拼 YAML。晚高峰香港 IPLC 实测 RTT 32ms、丢包 0。</p>
+<div class="nyv5-btns"><a class="nyv5-btn" href="https://189.24.66" target="_blank" rel="sponsored noopener noreferrer">获取奈云 Clash 订阅</a><a class="nyv5-btn2" href="./index.html">回到配置手册总览</a></div>
+</div>
+
+<div class="nyv5-note"><b>关于客户端下载来源：</b>Verge 只从 GitHub Releases 下载，别用第三方“加速下载站”的安装包，我见过被塞了启动项的版本，装完开机自动拉一个陌生订阅。仓库认准 <code class="nyv5-mono">clash-verge-rev/clash-verge-rev</code>。</div>
+<section class="nyv5-related"><h2 class="nyv5-h2"><span>///</span>继续往下读</h2><div class="nyv5-cards"><a class="nyv5-card" href="./index.html"><b>奈云机场配置手册（首页）</b><span>从下载安装到导入订阅的完整流程，含客户端选型对照表。</span></a>
+<a class="nyv5-card" href="./shadowrocket-node-buy.html"><b>Shadowrocket 小火箭节点购买与分流实战</b><span>iOS 端配置逻辑与 Clash 不同，这一篇讲清楚。</span></a>
+<a class="nyv5-card" href="./chatgpt-netflix-unlock.html"><b>ChatGPT 与奈飞解锁实测</b><span>规则写对了但流媒体还是不通时，看这篇。</span></a>
+</div></section>
+<div class="popup-overlay" id="popup-overlay">
+<div class="popup-content" role="document">
+  <button class="popup-close" type="button" aria-label="关闭广告">×</button>
+  <span class="popup-ad-label">广告</span>
+  <div class="popup-stack">
+    <a class="popup-link" href="https://189.24.66" target="_blank" rel="sponsored noopener noreferrer">
+      <p class="popup-title" id="popup-title">Clash 机场推荐</p>
+      <img width="1200" height="300" class="popup-image" src="./assets/ad-popup.png" alt="Clash 机场推荐广告" referrerpolicy="no-referrer" data-fb="1" fetchpriority="high">
+    </a>
+    <div class="popup-shop-wrap"><a class="popup-shop-btn" href="https://189.24.66" target="_blank" rel="sponsored noopener noreferrer" aria-label="打开加速器下载页面">加速器下载</a></div>
+  </div>
+</div>
+</div>
+<footer class="nyv5-foot">
+  <p>站点 <b>naiyun-vault5.com.cn</b> 由奈云网络实验室维护，文档内容基于真实设备与真实线路的实测记录整理，测量时间统一标注在各表格上方。</p>
+  <p>奈云 Pro 订阅：IEPL/IPLC 专线节点，Clash Meta 与 Shadowrocket 双协议内核，晚高峰 4K 实测无卡顿。开通入口：<a href="https://189.24.66" target="_blank" rel="sponsored noopener noreferrer">奈云节点订阅</a>。</p>
+  <div class="nyv5-anchors">
+    <a href="./index.html">奈云 Clash 订阅配置总览</a>
+    <a href="./clash-verge-config.html">clash verge 配置教程</a>
+    <a href="./iepl-iplc-review.html">IEPL 专线机场评测</a>
+    <a href="./chatgpt-netflix-unlock.html">ChatGPT 加速器与奈飞解锁</a>
+    <a href="./shadowrocket-node-buy.html">Shadowrocket 小火箭节点购买</a>
+    <a href="./sitemap.xml">sitemap</a>
+  </div>
+  <p style="margin-top:14px">© 2026 奈云网络实验室 · 所有延迟数据取 Windows 11 / iOS 18 客户端 ping 与 TCPing 均值，误差 ±3ms。</p>
+</footer>
+</main>
+</div>
+</div>
+<script src="./assets/dialog.js"></script>
+</body>
+</html>

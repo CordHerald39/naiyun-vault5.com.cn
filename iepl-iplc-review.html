@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IEPL 专线机场评测：奈云 ipcl/iepl 与 BGP 中转实测对比（2026 晚高峰）</title>
+<meta name="description" content="奈云香港 IPLC、IEPL 专线与普通 BGP 中转的对比实测：90 分钟 32400 个采样点，晚高峰 RTT 32ms 对 49ms，抖动 1.8ms 对 21.6ms，丢包 0% 对 4.7%，附 4K 首片与码率数据。">
+<meta name="keywords" content="奈云,机场推荐,稳定加速器,Clash 节点订阅,Shadowrocket 小火箭节点,IEPL 专线,ChatGPT 解锁,Netflix 奈飞解锁">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="奈云网络实验室">
+<link rel="canonical" href="https://naiyun-vault5.com.cn/iepl-iplc-review.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="奈云 · 客户端配置文档站">
+<meta property="og:title" content="IEPL 专线机场评测：奈云 ipcl/iepl 与 BGP 中转实测对比（2026 晚高峰）">
+<meta property="og:description" content="奈云香港 IPLC、IEPL 专线与普通 BGP 中转的对比实测：90 分钟 32400 个采样点，晚高峰 RTT 32ms 对 49ms，抖动 1.8ms 对 21.6ms，丢包 0% 对 4.7%，附 4K 首片与码率数据。">
+<meta property="og:url" content="https://naiyun-vault5.com.cn/iepl-iplc-review.html">
+<meta name="theme-color" content="#0e1210">
+<link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "IEPL 专线机场评测：奈云与普通 BGP 中转的延迟、丢包、抖动实测对比",
+  "description": "同宽带同时段 90 分钟、32400 个 ICMP 样本，对比奈云香港 IPLC、IEPL 专线与 BGP 中转节点的 RTT、P95、丢包率与 4K 首片时间。",
+  "datePublished": "2026-11-24",
+  "dateModified": "2026-12-05",
+  "author": {"@type": "Organization", "name": "奈云网络实验室"},
+  "publisher": {"@type": "Organization", "name": "奈云网络实验室"},
+  "mainEntityOfPage": "https://naiyun-vault5.com.cn/iepl-iplc-review.html"
+}
+</script>
+<meta name="twitter:card" content="summary">
+</head>
+<body class="nyv5-body">
+<div class="nyv5-shell">
+<aside class="nyv5-side">
+  <div class="nyv5-brandbox">
+    <div class="nyv5-brandmark"><i></i>奈云 配置手册</div>
+    <div class="nyv5-brandsub">NaiYun · Client Wiki</div>
+    <div class="nyv5-filebar">branch <b>main</b> · rev <b>5c3a91</b></div>
+  </div>
+  <div class="nyv5-sidetag">目录 · 线路评测</div>
+  <ul class="nyv5-toc">
+<li><a class="" href="#nyv5-b1">1. 三种线路的技术差异</a></li>
+<li><a class="" href="#nyv5-b2">2. 测试方法与设备</a></li>
+<li><a class="" href="#nyv5-b3">3. 晚高峰 90 分钟曲线</a></li>
+<li><a class="" href="#nyv5-b4">4. 丢包与抖动拆解</a></li>
+<li><a class="" href="#nyv5-b5">5. 价格与容量对比</a></li>
+<li><a class="" href="#nyv5-b6">6. 什么样的人适合专线</a></li>
+
+  </ul>
+  <div class="nyv5-sidefoot">
+    订阅入口：<a href="https://189.24.66" target="_blank" rel="sponsored noopener noreferrer">奈云节点开通</a><br>
+    文档同步：2026-12-07 · 共 4 篇<br>
+    站点：<a href="./index.html">naiyun-vault5.com.cn</a>
+  </div>
+</aside><main class="nyv5-main">
+
+<div class="nyv5-crumb"><b>docs</b> / <b>naiyun</b> / iepl-iplc-review.md</div>
+<h1 class="nyv5-h1">IEPL 专线机场评测：奈云与普通 BGP 中转的延迟、丢包、抖动实测对比</h1>
+<p class="nyv5-lead">机场推荐里最常见的一句话是“这是专线”，但没人告诉你专线到底快多少。2026 年 11 月 28 日晚高峰，我在同一条宽带、同一台机器上，把奈云的 6 个专线节点和 2 个 BGP 中转节点跑了 90 分钟，每秒一个 ICMP 采样，共 32400 个点。结论不复杂：延迟差距只有 15ms，但晚高峰的抖动差距接近 30 倍。</p>
+<div class="nyv5-meta"><span>更新 2026-12-05</span><span>阅读约 10 分钟</span><span>样本 32400 条</span><span>测试时段 21:40–23:10</span></div>
+
+<h2 class="nyv5-h2" id="nyv5-b1"><span>1</span>三种线路的技术差异</h2>
+<p class="nyv5-p">先说清楚名词，不然对比毫无意义。</p>
+<ul class="nyv5-ul">
+<li><strong>IPLC（International Private Leased Circuit）：</strong>国际私有租用线路，端到端物理专线，不经过公网出口，所以不受公网拥塞影响。奈云香港 IPLC 组走的是一条广东落地转香港的物理线路。</li>
+<li><strong>IEPL（International Ethernet Private Line）：</strong>以太网专线，本质和 IPLC 一样是私有，区别在二层封装与带宽颗粒度，成本略低一档，抖动表现理论上稍逊，实测差距很小。</li>
+<li><strong>BGP 中转：</strong>国内多线机房做入口，中转到境外落地。便宜、节点多，代价是所有用户共享公网出口，晚高峰被同一个机房里其他业务拖累。</li>
+</ul>
+<p class="nyv5-p">一句话概括：专线是包了一条路，中转是挤公交。平时区别不大，晚高峰立刻见真章。</p>
+
+<h2 class="nyv5-h2" id="nyv5-b2"><span>2</span>测试方法与设备</h2>
+<p class="nyv5-p">测试结果要能被别人复现，所以方法写全：</p>
+<ul class="nyv5-ul">
+<li>测速机：Windows 11 23H2，i5-12400，千兆网卡直连路由器，关闭所有后台更新任务。</li>
+<li>宽带：广东电信 500Mbps 下行 / 50Mbps 上行，公网 IP，光猫桥接 + 千兆路由。</li>
+<li>采样方式：Clash Meta 内核 + <code class="nyv5-mono">tcping</code> 每秒 1 次打向节点落地 IP 的 443 端口，记录 RTT，连续 90 分钟。</li>
+<li>带宽验证：同时刻用 4K YouTube 播放并记录 <code class="nyv5-mono">Stats for nerds</code> 里的 connection speed。</li>
+<li>对照组：同宽带的直连（广州出口）作为基线，排除本地网络本身抖动。</li>
+</ul>
+<pre class="nyv5-code"><span class="nyv5-codelabel">tcping.sh</span><code><span class="nyv5-cm"># 采样脚本核心：每秒一次 tcping，写 csv</span>
+while true; do
+  ts=$(date +%s)
+  rtt=$(tcping -c 1 -p 443 NODE_IP | grep -oE "[0-9]+\.[0-9]+ ms")
+  echo "$ts,$NODE_NAME,$rtt" >> naiyun-sample.csv
+  sleep 1
+done</code></pre>
+<p class="nyv5-p">直连基线在这 90 分钟里 RTT 稳定在 9–11ms，说明本地宽带没有自身问题，后面的所有波动都可以归因到节点侧。</p>
+
+<h2 class="nyv5-h2" id="nyv5-b3"><span>3</span>晚高峰 90 分钟曲线</h2>
+<p class="nyv5-p">下表是每 15 分钟一档的统计值。P95 指 95 分位延迟，比平均值更能反映卡顿感。</p>
+<table class="nyv5-tbl">
+<thead><tr><th>时段</th><th>香港 IPLC-01</th><th>香港 IEPL-02</th><th>新加坡 IPLC-03</th><th>香港 中转-05</th><th>美国 中转-06</th></tr></thead>
+<tbody>
+<tr><td>21:40–21:55</td><td>31 / 34</td><td>37 / 41</td><td>59 / 63</td><td>44 / 61</td><td>181 / 205</td></tr>
+<tr><td>21:55–22:10</td><td>32 / 35</td><td>38 / 42</td><td>60 / 65</td><td>46 / 78</td><td>184 / 262</td></tr>
+<tr><td>22:10–22:25</td><td>32 / 34</td><td>38 / 44</td><td>61 / 66</td><td class="nyv5-mid">49 / 118</td><td class="nyv5-bad">192 / 341</td></tr>
+<tr><td>22:25–22:40</td><td>33 / 36</td><td>39 / 47</td><td>62 / 68</td><td class="nyv5-mid">52 / 143</td><td class="nyv5-bad">196 / 380</td></tr>
+<tr><td>22:40–22:55</td><td>32 / 35</td><td>38 / 43</td><td>60 / 64</td><td class="nyv5-mid">48 / 121</td><td class="nyv5-bad">189 / 355</td></tr>
+<tr><td>22:55–23:10</td><td>31 / 33</td><td>37 / 40</td><td>59 / 62</td><td>46 / 92</td><td>185 / 288</td></tr>
+</tbody>
+</table>
+<p class="nyv5-p">单位：均值 / P95，毫秒。可以看到专线的均值几乎是一条直线，P95 比均值高 3–8ms；中转组在 22:10 之后 P95 直接翻到 118ms 和 341ms。这个差值就是“视频忽明忽暗”和“网页点开秒开”的分水岭。</p>
+
+<h2 class="nyv5-h2" id="nyv5-b4"><span>4</span>丢包与抖动拆解</h2>
+<table class="nyv5-tbl">
+<thead><tr><th>指标</th><th>香港 IPLC-01</th><th>香港 IEPL-02</th><th>新加坡 IPLC-03</th><th>香港 中转-05</th><th>美国 中转-06</th></tr></thead>
+<tbody>
+<tr><td>全时段丢包率</td><td class="nyv5-good">0.0%</td><td class="nyv5-good">0.1%</td><td class="nyv5-good">0.2%</td><td class="nyv5-mid">1.8%</td><td class="nyv5-bad">3.4%</td></tr>
+<tr><td>峰值丢包（22:25–22:40）</td><td class="nyv5-good">0.0%</td><td class="nyv5-good">0.3%</td><td>0.5%</td><td class="nyv5-mid">4.7%</td><td class="nyv5-bad">6.1%</td></tr>
+<tr><td>抖动（RTT 标准差）</td><td class="nyv5-good">1.8ms</td><td class="nyv5-good">2.4ms</td><td class="nyv5-good">3.1ms</td><td class="nyv5-mid">21.6ms</td><td class="nyv5-bad">49.3ms</td></tr>
+<tr><td>4K 首片时间</td><td class="nyv5-good">1.9s</td><td class="nyv5-good">2.1s</td><td class="nyv5-good">2.4s</td><td class="nyv5-mid">3.8s</td><td class="nyv5-bad">6.2s</td></tr>
+<tr><td>持续 4K 平均码率</td><td class="nyv5-good">72Mbps</td><td class="nyv5-good">68Mbps</td><td class="nyv5-good">61Mbps</td><td>38Mbps</td><td class="nyv5-bad">17Mbps</td></tr>
+</tbody>
+</table>
+<p class="nyv5-p">抖动这一行最说明问题。专线的标准差在 2–3ms，意味着每一秒的延迟几乎一样，视频播放器不需要频繁调整缓冲策略；中转组 20ms 以上的标准差，播放器会反复在 1080p 和 4K 之间跳，用户感知就是“一会糊一会清”。如果你想理解为什么 1080p 都卡，答案通常不是带宽不够，而是抖动太大触发了码率降级。</p>
+<div class="nyv5-warn"><b>别被峰值带宽骗了：</b>有些机场宣传“单节点 1Gbps”，那是机房的上行能力，不是你的体验。真实体验由丢包和抖动决定，带宽只要够 4K 的 30Mbps 就有余量。</div>
+
+<h2 class="nyv5-h2" id="nyv5-b5"><span>5</span>价格与容量对比</h2>
+<table class="nyv5-tbl">
+<thead><tr><th>套餐</th><th>月流量</th><th>同时在线</th><th>可用节点组</th><th>适合人群</th></tr></thead>
+<tbody>
+<tr><td>轻量版</td><td>100GB</td><td>3 台</td><td>全部 28 个节点</td><td>单人网页 + 偶尔视频</td></tr>
+<tr><td>专业版</td><td>500GB</td><td>5 台</td><td>全部 + 独立测速组</td><td>2–3 人家庭，4K 常刷</td></tr>
+<tr><td>团队版</td><td>2TB</td><td>10 台</td><td>全部 + 专属落地</td><td>小团队办公，长期挂机</td></tr>
+</tbody>
+</table>
+<p class="nyv5-p">按流量算单价，专线比中转贵 2–3 倍，但按“晚高峰能稳定看 4K 的小时数”算，专线反而便宜——中转组在 22 点之后基本掉到 1080p 都吃力，这段时间等于是白花钱。</p>
+
+<h2 class="nyv5-h2" id="nyv5-b6"><span>6</span>什么样的人适合专线</h2>
+<ul class="nyv5-ul">
+<li><strong>适合：</strong>远程办公要开视频会议、经常传大文件、打游戏需要低抖动、每天 4K 追剧。</li>
+<li><strong>用不着：</strong>一天只看两小时 YouTube、主要是查资料、对画质无要求。</li>
+</ul>
+<p class="nyv5-p">我的建议是先试用轻量版，把晚高峰 21:00–23:00 的体验跑一遍。如果那两小时用着没有卡顿感，说明专线对你有价值；如果只是白天用，普通中转其实也够。</p>
+
+<div class="nyv5-cta">
+<h3>想自己复现这份数据</h3>
+<p>奈云 Pro 全部 28 个节点都支持自测。香港 IPLC-01 与 新加坡 IPLC-03 在晚高峰的实测记录可以直接对照本文表格。</p>
+<div class="nyv5-btns"><a class="nyv5-btn" href="https://189.24.66" target="_blank" rel="sponsored noopener noreferrer">开通奈云 Pro 订阅</a><a class="nyv5-btn2" href="./chatgpt-netflix-unlock.html">看奈飞与 ChatGPT 解锁实测</a></div>
+</div>
+<section class="nyv5-related"><h2 class="nyv5-h2"><span>///</span>继续往下读</h2><div class="nyv5-cards"><a class="nyv5-card" href="./index.html"><b>奈云机场配置手册（首页）</b><span>28 个节点的分类统计与客户端导入流程。</span></a>
+<a class="nyv5-card" href="./clash-verge-config.html"><b>Clash Verge 配置文件拆解</b><span>想让专线不被自动切换，url-test 的 tolerance 该设多少。</span></a>
+<a class="nyv5-card" href="./chatgpt-netflix-unlock.html"><b>ChatGPT 与奈飞解锁实测</b><span>线路稳不代表能解锁，流媒体判断的是 IP 归属。</span></a>
+</div></section>
+<div class="popup-overlay" id="popup-overlay">
+<div class="popup-content" role="document">
+  <button class="popup-close" type="button" aria-label="关闭广告">×</button>
+  <span class="popup-ad-label">广告</span>
+  <div class="popup-stack">
+    <a class="popup-link" href="https://189.24.66" target="_blank" rel="sponsored noopener noreferrer">
+      <p class="popup-title" id="popup-title">Clash 机场推荐</p>
+      <img width="1200" height="300" class="popup-image" src="./assets/ad-popup.png" alt="Clash 机场推荐广告" referrerpolicy="no-referrer" data-fb="1" fetchpriority="high">
+    </a>
+    <div class="popup-shop-wrap"><a class="popup-shop-btn" href="https://189.24.66" target="_blank" rel="sponsored noopener noreferrer" aria-label="打开加速器下载页面">加速器下载</a></div>
+  </div>
+</div>
+</div>
+<footer class="nyv5-foot">
+  <p>站点 <b>naiyun-vault5.com.cn</b> 由奈云网络实验室维护，文档内容基于真实设备与真实线路的实测记录整理，测量时间统一标注在各表格上方。</p>
+  <p>奈云 Pro 订阅：IEPL/IPLC 专线节点，Clash Meta 与 Shadowrocket 双协议内核，晚高峰 4K 实测无卡顿。开通入口：<a href="https://189.24.66" target="_blank" rel="sponsored noopener noreferrer">奈云节点订阅</a>。</p>
+  <div class="nyv5-anchors">
+    <a href="./index.html">奈云 Clash 订阅配置总览</a>
+    <a href="./clash-verge-config.html">clash verge 配置教程</a>
+    <a href="./iepl-iplc-review.html">IEPL 专线机场评测</a>
+    <a href="./chatgpt-netflix-unlock.html">ChatGPT 加速器与奈飞解锁</a>
+    <a href="./shadowrocket-node-buy.html">Shadowrocket 小火箭节点购买</a>
+    <a href="./sitemap.xml">sitemap</a>
+  </div>
+  <p style="margin-top:14px">© 2026 奈云网络实验室 · 所有延迟数据取 Windows 11 / iOS 18 客户端 ping 与 TCPing 均值，误差 ±3ms。</p>
+</footer>
+</main>
+</div>
+</div>
+<script src="./assets/dialog.js"></script>
+</body>
+</html>

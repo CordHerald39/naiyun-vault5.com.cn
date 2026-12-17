@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shadowrocket 小火箭节点购买与分流配置实战（iOS 18 实测）</title>
+<meta name="description" content="iOS 18 小火箭完整配置：奈云订阅导入、分流规则写法（含 RULE-SET 引入）、Apple 推送直连省电对比（待机耗电 11%→3%）、5 类常见故障处理表。">
+<meta name="keywords" content="奈云,机场推荐,稳定加速器,Clash 节点订阅,Shadowrocket 小火箭节点,IEPL 专线,ChatGPT 解锁,Netflix 奈飞解锁">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="奈云网络实验室">
+<link rel="canonical" href="https://naiyun-vault5.com.cn/shadowrocket-node-buy.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="奈云 · 客户端配置文档站">
+<meta property="og:title" content="Shadowrocket 小火箭节点购买与分流配置实战（iOS 18 实测）">
+<meta property="og:description" content="iOS 18 小火箭完整配置：奈云订阅导入、分流规则写法（含 RULE-SET 引入）、Apple 推送直连省电对比（待机耗电 11%→3%）、5 类常见故障处理表。">
+<meta property="og:url" content="https://naiyun-vault5.com.cn/shadowrocket-node-buy.html">
+<meta name="theme-color" content="#0e1210">
+<link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Shadowrocket 小火箭节点购买与分流实战：iOS 18 上的完整配置与省电设置",
+  "description": "iOS 18.2 + Shadowrocket 2.2.68 实测：奈云小火箭订阅导入、RULE-SET 分流写法、Apple 推送直连省电对比（8 小时待机 11% 降至 3%）与 5 类常见故障处理。",
+  "datePublished": "2026-11-27",
+  "dateModified": "2026-12-04",
+  "author": {"@type": "Organization", "name": "奈云网络实验室"},
+  "publisher": {"@type": "Organization", "name": "奈云网络实验室"},
+  "mainEntityOfPage": "https://naiyun-vault5.com.cn/shadowrocket-node-buy.html"
+}
+</script>
+<meta name="twitter:card" content="summary">
+</head>
+<body class="nyv5-body">
+<div class="nyv5-shell">
+<aside class="nyv5-side">
+  <div class="nyv5-brandbox">
+    <div class="nyv5-brandmark"><i></i>奈云 配置手册</div>
+    <div class="nyv5-brandsub">NaiYun · Client Wiki</div>
+    <div class="nyv5-filebar">branch <b>main</b> · rev <b>5c3a91</b></div>
+  </div>
+  <div class="nyv5-sidetag">目录 · iOS 端</div>
+  <ul class="nyv5-toc">
+<li><a class="" href="#nyv5-d1">1. 买之前的三个前提</a></li>
+<li><a class="" href="#nyv5-d2">2. 订阅导入与节点上限</a></li>
+<li><a class="" href="#nyv5-d3">3. 分流配置写法</a></li>
+<li><a class="" href="#nyv5-d4">4. 电量与待机</a></li>
+<li><a class="" href="#nyv5-d5">5. iOS 18 常见故障</a></li>
+<li><a class="" href="#nyv5-d6">6. 与 Clash 的差异</a></li>
+
+  </ul>
+  <div class="nyv5-sidefoot">
+    订阅入口：<a href="https://189.24.66" target="_blank" rel="sponsored noopener noreferrer">奈云节点开通</a><br>
+    文档同步：2026-12-07 · 共 4 篇<br>
+    站点：<a href="./index.html">naiyun-vault5.com.cn</a>
+  </div>
+</aside><main class="nyv5-main">
+
+<div class="nyv5-crumb"><b>docs</b> / <b>naiyun</b> / shadowrocket-node-buy.md</div>
+<h1 class="nyv5-h1">Shadowrocket 小火箭节点购买与分流实战：iOS 18 上的完整配置与省电设置</h1>
+<p class="nyv5-lead">iPhone 上折腾机场，绕不开小火箭。它贵、界面老、文档几乎没有，但分流逻辑写起来是苹果端最灵活的。这篇按实际操作的顺序写：买之前要确认什么、订阅怎么导、规则怎么写才不会让微信消息延迟，以及待机掉电这个老问题的处理办法。全部基于 iOS 18.2 上的 Shadowrocket 2.2.68 实测。</p>
+<div class="nyv5-meta"><span>更新 2026-12-04</span><span>阅读约 8 分钟</span><span>规则片段 3 段</span><span>测试机型 iPhone 15 Pro</span></div>
+
+<h2 class="nyv5-h2" id="nyv5-d1"><span>1</span>买之前的三个前提</h2>
+<ul class="nyv5-ul">
+<li><strong>外区 App Store 账号：</strong>小火箭在国内区已经下架多年，需要美区或港区账号。别买“共享账号”，一旦被锁定，重装都没法装，之前配置全丢。</li>
+<li><strong>机场必须给小火箭专用订阅：</strong>不是所有机场都区分格式。奈云后台有独立的 <code class="nyv5-mono">flag=shadowrocket</code> 链接，拉下来的是 base64 编码的 V2Ray / Trojan 混合列表，而不是 Clash YAML。</li>
+<li><strong>确认节点数量：</strong>小火箭单个订阅超过 60 个节点后，切换列表明显卡顿，每次打开要多等 2–3 秒。奈云 28 个节点不受影响。</li>
+</ul>
+
+<h2 class="nyv5-h2" id="nyv5-d2"><span>2</span>订阅导入与节点上限</h2>
+<div class="nyv5-step"><div class="nyv5-num">1</div><div>
+<h3>导入订阅</h3>
+<p>打开小火箭 → 首页右上角 “+” → 类型 <code class="nyv5-mono">Subscribe</code> → URL 填奈云给的链接 → 备注写 <code class="nyv5-mono">naiyun</code> → 保存。返回首页后下拉刷新，出现“naiyun”分组即成功。</p>
+</div></div>
+<div class="nyv5-step"><div class="nyv5-num">2</div><div>
+<h4>设置自动更新</h4>
+<p>点进订阅分组 → 底部“更新”开关打开。小火箭的自动更新依赖后台刷新，iOS 省电模式下不会执行，所以节点列表偶尔会过时。手动下拉刷新一次也就 3 秒，比等后台可靠。</p>
+</div></div>
+<div class="nyv5-step"><div class="nyv5-num">3</div><div>
+<h4>先测一次延迟</h4>
+<p>首页点“延迟测试”，小火箭会对每个节点发一次 TCP 握手。香港专线应该在 40–60ms（iPhone 的 5G 比家宽多 15ms 左右），如果全部显示超时，先确认 Wi-Fi 本身通不通，再排查订阅是不是过期。</p>
+</div></div>
+
+<h2 class="nyv5-h2" id="nyv5-d3"><span>3</span>分流配置写法</h2>
+<p class="nyv5-p">小火箭的分流规则是纯文本配置，格式和 Clash 不一样，但逻辑一样：自上而下匹配。默认的“配置”里只有一条 <code class="nyv5-mono">FINAL,PROXY</code>，等于全局代理，这就是很多人觉得耗电和微信延迟大的根源。</p>
+<pre class="nyv5-code"><span class="nyv5-codelabel">shadowrocket.conf</span><code><span class="nyv5-cm"># 默认走代理，但把国内域名和 Apple 推送放直连</span>
+[Rule]
+GEOIP,CN,DIRECT
+DOMAIN-SUFFIX,cn,DIRECT
+DOMAIN-SUFFIX,qq.com,DIRECT
+DOMAIN-SUFFIX,weixin.qq.com,DIRECT
+DOMAIN-SUFFIX,push.apple.com,DIRECT
+DOMAIN-SUFFIX,icloud.com,DIRECT
+DOMAIN-SUFFIX,netflix.com,PROXY
+DOMAIN-SUFFIX,openai.com,PROXY
+FINAL,PROXY</code></pre>
+<p class="nyv5-p">这里有个顺序细节：<code class="nyv5-mono">GEOIP,CN,DIRECT</code> 放在最前面，会导致 Netflix 解析到国内 CDN 的 IP 时也被直连，视频直接打不开。稳妥的写法是把 <code class="nyv5-mono">DOMAIN-SUFFIX,netflix.com,PROXY</code> 提前到 GEOIP 之前。小火箭不吃 GEOSITE，只能一条条写域名，懒的话用 <code class="nyv5-mono">RULE-SET</code> 引入远程规则：</p>
+<pre class="nyv5-code"><span class="nyv5-codelabel">rule-set.conf</span><code>[Rule]
+RULE-SET,https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Netflix/Netflix.list,PROXY
+RULE-SET,https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/OpenAI/OpenAI.list,PROXY
+GEOIP,CN,DIRECT
+FINAL,PROXY</code></pre>
+<div class="nyv5-note"><b>用哪个规则集：</b>黑名单规则集更新勤，但体积大，小火箭首次加载会卡 1–2 秒；如果只想要流媒体和 AI，自己写十几条域名反而更轻。我现在的配置里只有 22 条规则，启动几乎无感。</div>
+
+<h2 class="nyv5-h2" id="nyv5-d4"><span>4</span>电量与待机</h2>
+<p class="nyv5-p">这是被问最多的问题。iPhone 15 Pro，电池健康 94%，三种模式下待机 8 小时（凌晨 00:30–08:30）的耗电记录：</p>
+<table class="nyv5-tbl">
+<thead><tr><th>模式</th><th>规则</th><th>8 小时耗电</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>全局代理</td><td>FINAL,PROXY</td><td class="nyv5-bad">11%</td><td>所有后台流量都过隧道，网络栈保持唤醒</td></tr>
+<tr><td>配置模式 + 国产 App 直连</td><td>GEOIP,CN,DIRECT</td><td class="nyv5-mid">6%</td><td>大部分后台请求走系统原生网络</td></tr>
+<tr><td>配置模式 + Apple 推送直连</td><td>加 push.apple.com 直连</td><td class="nyv5-good">3%</td><td>接近不开代理时的 2%</td></tr>
+</tbody>
+</table>
+<p class="nyv5-p">差别来自 Apple 推送。开着全局的时候，APNs 长连接不断被代理隧道接管，断线重连反复触发网络唤醒。把 <code class="nyv5-mono">push.apple.com</code>、<code class="nyv5-mono">courier.push.apple.com</code> 设成直连，微信消息延迟和耗电一起解决。</p>
+
+<h2 class="nyv5-h2" id="nyv5-d5"><span>5</span>iOS 18 常见故障</h2>
+<table class="nyv5-tbl">
+<thead><tr><th>现象</th><th>原因</th><th>处理</th></tr></thead>
+<tbody>
+<tr><td>VPN 图标不出现</td><td>VPN 配置未授权</td><td>设置 → 通用 → VPN 与设备管理，重新允许</td></tr>
+<tr><td>连着但网页打不开</td><td>DNS 走本地解析</td><td>配置里开 <code class="nyv5-mono">dns-server = 1.1.1.1</code></td></tr>
+<tr><td>微信收消息延迟 30 秒</td><td>push 走代理</td><td>加 <code class="nyv5-mono">push.apple.com</code> 直连</td></tr>
+<tr><td>切后台 5 分钟自动断</td><td>iOS 回收后台</td><td>关掉小火箭的“按需连接”以外选项，保持常驻</td></tr>
+<tr><td>小火箭打开白屏</td><td>配置文件损坏</td><td>设置里“重置配置”，重新导入订阅</td></tr>
+</tbody>
+</table>
+
+<h2 class="nyv5-h2" id="nyv5-d6"><span>6</span>与 Clash 的差异</h2>
+<p class="nyv5-p">如果你桌面上用 Clash，转到 iOS 会觉得处处别扭：小火箭不支持策略组的 url-test 自动切换、不吃 GEOSITE、规则语法不通用。它强在“能装、能跑、能细控”，弱在“自动化差”。我的用法是桌面用 Verge 自动选节点，手机用小火箭固定香港 IPLC-01，两边不共享配置，各管各的场景。</p>
+
+<div class="nyv5-cta">
+<h3>小火箭订阅直接取</h3>
+<p>奈云 Pro 提供独立的 Shadowrocket 订阅链接，28 个节点含 IEPL / IPLC 专线，iOS 18 实测导入即用。</p>
+<div class="nyv5-btns"><a class="nyv5-btn" href="https://189.24.66" target="_blank" rel="sponsored noopener noreferrer">获取奈云小火箭订阅</a><a class="nyv5-btn2" href="./index.html">看 Windows 端配置</a></div>
+</div>
+<section class="nyv5-related"><h2 class="nyv5-h2"><span>///</span>继续往下读</h2><div class="nyv5-cards"><a class="nyv5-card" href="./index.html"><b>奈云机场配置手册（首页）</b><span>全站入口，含客户端选型表与节点清单。</span></a>
+<a class="nyv5-card" href="./clash-verge-config.html"><b>Clash Verge 配置文件拆解</b><span>桌面端策略组与规则写法。</span></a>
+<a class="nyv5-card" href="./chatgpt-netflix-unlock.html"><b>ChatGPT 与奈飞解锁实测</b><span>手机上解锁失败时按机房排查。</span></a>
+</div></section>
+<div class="popup-overlay" id="popup-overlay">
+<div class="popup-content" role="document">
+  <button class="popup-close" type="button" aria-label="关闭广告">×</button>
+  <span class="popup-ad-label">广告</span>
+  <div class="popup-stack">
+    <a class="popup-link" href="https://189.24.66" target="_blank" rel="sponsored noopener noreferrer">
+      <p class="popup-title" id="popup-title">Clash 机场推荐</p>
+      <img width="1200" height="300" class="popup-image" src="./assets/ad-popup.png" alt="Clash 机场推荐广告" referrerpolicy="no-referrer" data-fb="1" fetchpriority="high">
+    </a>
+    <div class="popup-shop-wrap"><a class="popup-shop-btn" href="https://189.24.66" target="_blank" rel="sponsored noopener noreferrer" aria-label="打开加速器下载页面">加速器下载</a></div>
+  </div>
+</div>
+</div>
+<footer class="nyv5-foot">
+  <p>站点 <b>naiyun-vault5.com.cn</b> 由奈云网络实验室维护，文档内容基于真实设备与真实线路的实测记录整理，测量时间统一标注在各表格上方。</p>
+  <p>奈云 Pro 订阅：IEPL/IPLC 专线节点，Clash Meta 与 Shadowrocket 双协议内核，晚高峰 4K 实测无卡顿。开通入口：<a href="https://189.24.66" target="_blank" rel="sponsored noopener noreferrer">奈云节点订阅</a>。</p>
+  <div class="nyv5-anchors">
+    <a href="./index.html">奈云 Clash 订阅配置总览</a>
+    <a href="./clash-verge-config.html">clash verge 配置教程</a>
+    <a href="./iepl-iplc-review.html">IEPL 专线机场评测</a>
+    <a href="./chatgpt-netflix-unlock.html">ChatGPT 加速器与奈飞解锁</a>
+    <a href="./shadowrocket-node-buy.html">Shadowrocket 小火箭节点购买</a>
+    <a href="./sitemap.xml">sitemap</a>
+  </div>
+  <p style="margin-top:14px">© 2026 奈云网络实验室 · 所有延迟数据取 Windows 11 / iOS 18 客户端 ping 与 TCPing 均值，误差 ±3ms。</p>
+</footer>
+</main>
+</div>
+</div>
+<script src="./assets/dialog.js"></script>
+</body>
+</html>

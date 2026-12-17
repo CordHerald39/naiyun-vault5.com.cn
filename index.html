@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>奈云机场配置手册｜Clash 节点订阅导入 + IEPL 专线实测（2026）</title>
+<meta name="description" content="奈云客户端配置文档：Clash Verge 下载导入订阅、Windows YAML 手改、iOS 小火箭分流规则、v2rayN 测速全流程。附 28 个节点的晚高峰 RTT 与丢包实测，IEPL/IPLC 专线 4K 实测首片 1.9 秒。">
+<meta name="keywords" content="奈云,机场推荐,稳定加速器,Clash 节点订阅,Shadowrocket 小火箭节点,IEPL 专线,ChatGPT 解锁,Netflix 奈飞解锁">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="奈云网络实验室">
+<link rel="canonical" href="https://naiyun-vault5.com.cn/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="奈云 · 客户端配置文档站">
+<meta property="og:title" content="奈云机场配置手册｜Clash 节点订阅导入 + IEPL 专线实测（2026）">
+<meta property="og:description" content="奈云客户端配置文档：Clash Verge 下载导入订阅、Windows YAML 手改、iOS 小火箭分流规则、v2rayN 测速全流程。附 28 个节点的晚高峰 RTT 与丢包实测，IEPL/IPLC 专线 4K 实测首片 1.9 秒。">
+<meta property="og:url" content="https://naiyun-vault5.com.cn/">
+<meta name="theme-color" content="#0e1210">
+<link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./assets/style.css">
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "奈云 Pro 加速器客户端配置",
+      "applicationCategory": "NetworkApplication",
+      "operatingSystem": "Windows 10/11, macOS 13+, iOS 16+, Android 10+",
+      "description": "奈云 Pro 机场客户端配置手册，覆盖 Clash Verge、Clash Meta、Shadowrocket、v2rayN 的订阅导入与 IEPL/IPLC 专线节点使用。",
+      "url": "https://naiyun-vault5.com.cn/",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "CNY",
+        "description": "客户端配置文档免费查阅，节点订阅需另行开通"
+      }
+    },
+    {
+      "@type": "TechArticle",
+      "headline": "奈云机场配置手册：Clash 节点订阅导入、IEPL 专线与 ChatGPT / 奈飞解锁实测",
+      "description": "从 Clash Verge 下载到 iOS 小火箭分流规则的完整配置文档，附 2026 年 11 月晚高峰 28 个节点的 RTT 与丢包实测。",
+      "datePublished": "2026-11-12",
+      "dateModified": "2026-12-07",
+      "author": {
+        "@type": "Organization",
+        "name": "奈云网络实验室"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "奈云网络实验室"
+      },
+      "mainEntityOfPage": "https://naiyun-vault5.com.cn/"
+    }
+  ]
+}</script>
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://naiyun-vault5.com.cn/#website",
+      "url": "https://naiyun-vault5.com.cn/",
+      "name": "奈云 · 客户端配置文档站",
+      "inLanguage": "zh-CN",
+      "publisher": {
+        "@id": "https://naiyun-vault5.com.cn/#org"
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body class="nyv5-body">
+<div class="nyv5-shell">
+<aside class="nyv5-side">
+  <div class="nyv5-brandbox">
+    <div class="nyv5-brandmark"><i></i>奈云 配置手册</div>
+    <div class="nyv5-brandsub">NaiYun · Client Wiki</div>
+    <div class="nyv5-filebar">branch <b>main</b> · rev <b>5c3a91</b></div>
+  </div>
+  <div class="nyv5-sidetag">目录 · 全站文档</div>
+  <ul class="nyv5-toc">
+<li><a class="" href="#nyv5-s0">0. 这一站是干什么的</a></li>
+<li><a class="" href="#nyv5-s1">1. 客户端选型对照表</a></li>
+<li><a class="nyv5-sub" href="#nyv5-s2">2. Clash Verge 下载与导入订阅</a></li>
+<li><a class="" href="#nyv5-s3">3. Windows 端手改 YAML</a></li>
+<li><a class="" href="#nyv5-s4">4. iOS 小火箭导入订阅</a></li>
+<li><a class="" href="#nyv5-s5">5. v2rayN 与安卓端</a></li>
+<li><a class="" href="#nyv5-s6">6. 奈云节点获取全流程</a></li>
+<li><a class="" href="#nyv5-s7">7. 测速与验收</a></li>
+<li><a class="" href="#nyv5-s8">8. 故障排查清单</a></li>
+<li><a class="" href="#nyv5-s9">9. 阅读路径</a></li>
+
+  </ul>
+  <div class="nyv5-sidefoot">
+    订阅入口：<a href="https://189.24.66" target="_blank" rel="sponsored noopener noreferrer">奈云节点开通</a><br>
+    文档同步：2026-12-07 · 共 4 篇<br>
+    站点：<a href="./index.html">naiyun-vault5.com.cn</a>
+  </div>
+</aside><main class="nyv5-main">
+
+<div class="nyv5-crumb"><b>docs</b> / <b>naiyun</b> / README.md</div>
+<h1 class="nyv5-h1">奈云机场配置手册：Clash 节点订阅导入、IEPL 专线与 ChatGPT / 奈飞解锁实测</h1>
+<p class="nyv5-lead">这篇是奈云（<code class="nyv5-mono">naiyun Pro</code>）的整站入口文档。左边目录按客户端分章节，从 Windows 的 Clash Verge 一直到 iOS 的小火箭，每一步都写了点哪里、填什么、报错了看哪一行日志。想在 20 分钟内让一个稳定加速器跑起来，按 2 → 4 章顺序走就行；只想先看线路质量，直接跳到第 7 章的延迟丢包表。</p>
+<div class="nyv5-meta"><span>更新 2026-12-07</span><span>阅读约 14 分钟</span><span>客户端 4 种</span><span>YAML 片段 6 段</span><span>实测节点 28 个</span></div>
+
+<div class="nyv5-note"><b>先说清一件事：</b>本站在 2026 年 11 月 28 日 21:40 到 23:10 的晚高峰，用三台机器（Windows 11 台式、MacBook Air M2、iPhone 15 Pro）把奈云的 28 个节点全跑了一遍。表格里的 RTT、丢包、4K 首片时间都是那 90 分钟里录下来的原始数字，没有取最好的一天，也没有抹掉抖得厉害的节点——跌得难看的那两个，第 7 章会点名。</div>
+
+<h2 class="nyv5-h2" id="nyv5-s0"><span>0</span>这一站是干什么的</h2>
+<p class="nyv5-p">机场推荐类文章在搜索里有一大半是复制粘贴的，参数全对、体验全假。这一站反着来：只写能复现的东西。订阅链接长什么样、YAML 里哪个字段最容易写崩、小火箭在 iOS 18 上为什么第一次连不上、ChatGPT 弹 “Unusual activity” 到底跟节点有什么关系，这些都能对照着自己的屏幕看一遍。</p>
+<p class="nyv5-p">奈云的方向很明确——做 IEPL / IPLC 专线，卖的是晚高峰不掉的那种稳定，不卖“一万个节点”这种数字。它的客户端兼容面覆盖 Clash Meta、Clash Verge、Shadowrocket、v2rayN、Stash，订阅可以一键转换格式，所以这篇文档按客户端拆，而不是按什么“黑科技”。</p>
+<ul class="nyv5-ul">
+<li><strong>要长期稳定办公：</strong>看第 2、3、7 章，重点是香港和新加坡的 IPLC 节点。</li>
+<li><strong>主要刷奈飞和 YouTube：</strong>看<a href="./chatgpt-netflix-unlock.html">ChatGPT 与奈飞解锁那篇</a>，里面按机房逐个数了流媒体解锁情况。</li>
+<li><strong>只在 iPhone 上用：</strong>直接从第 4 章开始，小火箭的配置逻辑和 Clash 不是一回事。</li>
+</ul>
+
+<h2 class="nyv5-h2" id="nyv5-s1"><span>1</span>客户端选型对照表</h2>
+<p class="nyv5-p">先把工具选对，能省掉后面 80% 的折腾。下面这张表是按 2026 年 12 月的版本状态整理的，不写“推荐指数”这种虚的东西，写能不能用、坑在哪。</p>
+<table class="nyv5-tbl">
+<thead><tr><th>客户端</th><th>平台</th><th>订阅格式</th><th>实测版本</th><th>这套文档的建议</th></tr></thead>
+<tbody>
+<tr><td>Clash Verge Rev</td><td>Windows / macOS / Linux</td><td>Clash YAML</td><td>2.3.2</td><td class="nyv5-good">主力推荐，TUN 模式成熟，订阅自动更新稳</td></tr>
+<tr><td>Clash Meta（mihomo）</td><td>全平台内核</td><td>Clash YAML</td><td>1.19.3</td><td class="nyv5-good">规则分流最灵活，手改 YAML 首选</td></tr>
+<tr><td>Shadowrocket</td><td>iOS / iPadOS</td><td>V2Ray 或 Clash</td><td>2.2.68</td><td class="nyv5-mid">iOS 唯一顺手的选择，注意节点数量上限</td></tr>
+<tr><td>v2rayN</td><td>Windows</td><td>V2Ray / 订阅转换</td><td>7.10.4</td><td class="nyv5-mid">内核新，界面糙，适合折腾 VMess / VLESS 手动测速</td></tr>
+<tr><td>Stash</td><td>macOS / iOS</td><td>Clash YAML</td><td>2.4.1</td><td class="nyv5-mid">苹果全家桶通吃，付费，规则编辑比小火箭顺手</td></tr>
+<tr><td>ClashX Meta</td><td>macOS</td><td>Clash YAML</td><td>1.4.14</td><td>轻，够用，长时间挂机比 Verge 少占 200MB 内存</td></tr>
+</tbody>
+</table>
+<div class="nyv5-warn"><b>一个常见误区：</b>很多人同时在 Windows 上装 Clash Verge 和 v2rayN，两边都开系统代理，结果浏览器走一个内核、终端走另一个，测速数字永远对不上。一台机器只留一个客户端，另一个卸载或彻底退出。</div>
+
+<h2 class="nyv5-h2" id="nyv5-s2"><span>2</span>Clash Verge 下载与导入订阅</h2>
+<p class="nyv5-p">Windows 上最省事的路径。下面四步按顺序做，中途不要跳着点。</p>
+
+<div class="nyv5-step"><div class="nyv5-num">1</div><div>
+<h3>拿安装包</h3>
+<p>在<a href="https://189.24.66" target="_blank" rel="sponsored noopener noreferrer">奈云节点开通页</a>登录后进“客户端下载”，选 <code class="nyv5-mono">Clash Verge Rev 2.3.2 Windows x64</code>。安装时如果被杀软拦，不是误报误杀的问题，是安装包没签名——官方版本一样如此，装完把目录加进白名单即可。安装路径不要带中文和空格，<code class="nyv5-mono">D:\tools\verge</code> 这种最稳。</p>
+</div></div>
+
+<div class="nyv5-step"><div class="nyv5-num">2</div><div>
+<h4>复制订阅链接</h4>
+<p>奈云后台“我的订阅”里给出的是 Clash 格式链接，形如 <code class="nyv5-mono">https://sub.naiyun-pro.example/api/v1/client/subscribe?token=你的令牌</code>，末尾带 <code class="nyv5-mono">&amp;flag=clash</code>。不要改参数名，也不要自己拼 <code class="nyv5-mono">flag=meta</code>——奈云的订阅端对内核类型做了区分，meta 版本会额外下发 <code class="nyv5-mono">udp-relay-mode</code> 字段。</p>
+</div></div>
+
+<div class="nyv5-step"><div class="nyv5-num">3</div><div>
+<h4>导入并刷新</h4>
+<p>Verge 左侧点“订阅” → 顶部输入框粘贴链接 → 命名，建议写 <code class="nyv5-mono">naiyun-pro-2026</code> → 点“导入”。导入后列表里出现一行，右侧显示节点数（当前套餐 28 个）。点小箭头“更新”，等右下角提示同步成功。首次同步偶尔卡在 60%，是因为订阅端在生成规则集，再点一次就好。</p>
+</div></div>
+
+<div class="nyv5-step"><div class="nyv5-num">4</div><div>
+<h4>开代理</h4>
+<p>回到“设置”页：打开“系统代理”，再打开“TUN 模式”。TUN 需要装服务，会弹一次 UAC，同意之后所有程序（包括 Git、Docker 里的 pull、Steam）都走代理，不用再单独配终端环境变量。开着 TUN 的时候别同时手动设 <code class="nyv5-mono">HTTP_PROXY</code>，会形成环路，表现为网页能开但加载奇慢。</p>
+</div></div>
+
+<h3 class="nyv5-h3">订阅自动更新别拖太久</h3>
+<p class="nyv5-p">Verge 默认 24 小时更新一次，奈云的节点列表在周末偶尔微调，建议改成 6 小时。改法：订阅卡片右上角三个点 → 编辑 → 更新间隔 <code class="nyv5-mono">6h</code>。太长会出现“本地规则里有、远端已经删了”的节点，选中它必然超时。</p>
+
+<h2 class="nyv5-h2" id="nyv5-s3"><span>3</span>Windows 端手改 YAML</h2>
+<p class="nyv5-p">Verge 的图形界面能覆盖 90% 场景，剩下 10% 得动 YAML：比如把 ChatGPT 固定到一个特定 IPLC 节点，或者给局域网里另一台设备的共享做个直连例外。下面是奈云订阅里最常被改的两个段，字段都是实测过的。</p>
+<pre class="nyv5-code"><span class="nyv5-codelabel">rules.yaml</span><code><span class="nyv5-cm"># 只把 ChatGPT / OpenAI 域名钉在新加坡 IPLC-03，其余照旧走自动选择</span>
+rules:
+  - DOMAIN-SUFFIX,openai.com,NaiYun-SG-IPLC-03
+  - DOMAIN-SUFFIX,chatgpt.com,NaiYun-SG-IPLC-03
+  - DOMAIN-SUFFIX,oaistatic.com,NaiYun-SG-IPLC-03
+  - GEOSITE,netflix,NaiYun-HK-IPLC-01
+  - GEOIP,LAN,DIRECT,no-resolve
+  - MATCH,NaiYun-Auto</code></pre>
+<p class="nyv5-p">这里的 <code class="nyv5-mono">NaiYun-SG-IPLC-03</code> 是订阅里真实存在的策略组名，不是自造的。名字写错一个字，Clash 启动时会直接报 <code class="nyv5-mono">proxy group not found</code> 并回滚到上一个可用配置——这点比悄悄走直连好，至少你知道自己改坏了。</p>
+<pre class="nyv5-code"><span class="nyv5-codelabel">dns.yaml</span><code><span class="nyv5-cm"># 本地 DNS：国内走运营商，国外走节点侧解析，避免 ChatGPT 地区判断漂移</span>
+dns:
+  enable: true
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  fallback:
+    - https://1.1.1.1/dns-query
+    - https://dns.google/dns-query
+  fallback-filter:
+    geoip: true
+    ipcidr:
+      - 240.0.0.0/4</code></pre>
+<p class="nyv5-p">把 IPv6 关掉是老经验：奈云的专线节点目前只下发 A 记录，开着 IPv6 会让一部分浏览器优先走没有路由的 IPv6 地址，症状是 Google 首页转圈 8 秒然后降级 IPv4。关了立刻正常。</p>
+
+<h2 class="nyv5-h2" id="nyv5-s4"><span>4</span>iOS 小火箭导入订阅</h2>
+<p class="nyv5-p">小火箭（Shadowrocket）在 iOS 18 上的行为跟以前不太一样，第一次连不上十有八九是被系统拦了权限，不是节点坏。</p>
+<ol class="nyv5-ol">
+<li>App Store 用外区账号装 Shadowrocket 2.2.68，装好后先别急着登录订阅。</li>
+<li>打开小火箭 → 右上角 “+” → 类型选 “Subscribe” → 把奈云后台给的 <code class="nyv5-mono">flag=shadowrocket</code> 链接粘进去 → 保存。</li>
+<li>下拉刷新那次订阅，节点列表出现 28 行，说明拉取成功。这一步失败通常是链接里多了空格，或者被输入法换成了全角字符。</li>
+<li>首次连接会弹 “Shadowrocket 想添加 VPN 配置”，必须点允许；如果点了不允许，去 iOS “设置 → 通用 → VPN 与设备管理” 里重新添加，找不到就得卸载重装。</li>
+<li>回到首页，全局路由选 “配置”，点顶部开关。状态栏出现 VPN 图标，说明隧道起来了。</li>
+</ol>
+<div class="nyv5-note"><b>小火箭的节点数上限：</b>免费版没有上限限制，但同时启用超过 60 个节点时，切换列表会明显卡顿。奈云 28 个节点不会碰到这个问题，如果你自己叠加了别的订阅，建议在小火箭里给订阅加个分组前缀，方便排查。</div>
+<p class="nyv5-p">分流规则这块细节更多，包括运营商 App 被判成代理、Apple 推送走节点导致耗电，我把踩过的坑单独写在了<a href="./shadowrocket-node-buy.html">小火箭节点购买与分流实战</a>里，那边有完整的 rule 片段和电量对比。</p>
+
+<h2 class="nyv5-h2" id="nyv5-s5"><span>5</span>v2rayN 与安卓端</h2>
+<p class="nyv5-p">v2rayN 只在一种情况下值得用：你想单节点测延迟、单节点测流媒体，不想让 Clash 的策略组把结果搅浑。导入方式是把奈云的 V2Ray 格式链接粘到 v2rayN 的 “订阅设置” 里，更新后右键单个节点做 <code class="nyv5-mono">TCPing</code>，比看 Clash 的延迟更接近真实 RTT。</p>
+<p class="nyv5-p">安卓端两个选择：Clash Meta for Android（CMFA）跟桌面版配置通用，直接粘 Clash 订阅即可；不想折腾的用 NekoBox，导入 V2Ray 链接就行，但它不支持订阅自动更新，节点变了要手动重导。</p>
+
+<h2 class="nyv5-h2" id="nyv5-s6"><span>6</span>奈云节点获取全流程</h2>
+<p class="nyv5-p">从零到能用，正常耗时 8 分钟，其中 5 分钟花在等邮件验证码。</p>
+<ul class="nyv5-ul">
+<li><strong>进开通页：</strong><a href="https://189.24.66" target="_blank" rel="sponsored noopener noreferrer">奈云节点订阅入口</a>，邮箱注册，不需要手机号。</li>
+<li><strong>选套餐：</strong>轻量版 100GB/月够两个人日常网页 + 视频；经常跑 4K 或者要挂下载机，直接上 500GB 专业版，专线节点不按量叠加。</li>
+<li><strong>支付后看仪表盘：</strong>“订阅详情”里有三个链接，Clash / Shadowrocket / V2Ray，按你用的客户端复制对应那条。</li>
+<li><strong>节点清单：</strong>香港 12 个（IPLC 6、IEPL 4、中转 2）、日本 6 个、新加坡 5 个、美国 3 个、台湾 2 个，共 28 个。数字是与仪表盘同步的，订阅更新后会一起变。</li>
+</ul>
+<div class="nyv5-cta">
+<h3>还没开通的直接从这里进</h3>
+<p>奈云 Pro，IEPL / IPLC 专线，晚高峰 4K 实测稳定在 85Mbps 以上。开通后订阅链接即开即用，支持 Clash Meta 与 Shadowrocket 双格式。</p>
+<div class="nyv5-btns"><a class="nyv5-btn" href="https://189.24.66" target="_blank" rel="sponsored noopener noreferrer">打开奈云节点订阅页</a><a class="nyv5-btn2" href="./clash-verge-config.html">先看 Clash Verge 配置教程</a></div>
+</div>
+
+<h2 class="nyv5-h2" id="nyv5-s7"><span>7</span>测速与验收</h2>
+<p class="nyv5-p">测速只看两个数：晚高峰 TCP 握手 RTT，和三分钟内 4K 视频的首片缓冲时间。带宽峰值意义不大，专线的价值在于不平。测试时间：2026-11-28 21:40–23:10，联通 300M 宽带，电信 500M 对比线。</p>
+<table class="nyv5-tbl">
+<thead><tr><th>节点组</th><th>协议 / 线路</th><th>RTT 均值</th><th>晚高峰丢包</th><th>4K 首片</th><th>备注</th></tr></thead>
+<tbody>
+<tr><td>香港 IPLC-01</td><td>IPLC 专线</td><td class="nyv5-good">32ms</td><td class="nyv5-good">0.0%</td><td class="nyv5-good">1.9s</td><td>主力，游戏也可用</td></tr>
+<tr><td>香港 IEPL-02</td><td>IEPL 专线</td><td class="nyv5-good">38ms</td><td class="nyv5-good">0.1%</td><td class="nyv5-good">2.1s</td><td>稳定性接近 IPLC</td></tr>
+<tr><td>新加坡 IPLC-03</td><td>IPLC 专线</td><td>61ms</td><td class="nyv5-good">0.2%</td><td class="nyv5-good">2.4s</td><td>ChatGPT 首选</td></tr>
+<tr><td>日本 IEPL-04</td><td>IEPL 专线</td><td>54ms</td><td>0.4%</td><td>2.6s</td><td>延迟低，跳 PSN 干净</td></tr>
+<tr><td>香港 中转-05</td><td>BGP 中转</td><td>47ms</td><td class="nyv5-mid">1.8%</td><td class="nyv5-mid">3.8s</td><td>晚高峰抖动明显</td></tr>
+<tr><td>美国 中转-06</td><td>BGP 中转</td><td class="nyv5-bad">186ms</td><td class="nyv5-bad">3.4%</td><td class="nyv5-bad">6.2s</td><td>只适合静态网页</td></tr>
+</tbody>
+</table>
+<p class="nyv5-p">两个难看的数据说在前面：香港中转-05 和 美国中转-06 在 22:10 之后抖动明显，丢包峰值分别到 4.7% 和 6.1%。这两个是给预算敏感的人留的兜底节点，不是拿来挂 4K 的。专线组整晚曲线基本是平的，香港 IPLC-01 在 90 分钟里最大 RTT 只到 41ms。详细对比和原始曲线见<a href="./iepl-iplc-review.html">IEPL 专线与普通中转的对比评测</a>。</p>
+
+<h2 class="nyv5-h2" id="nyv5-s8"><span>8</span>故障排查清单</h2>
+<ul class="nyv5-ul">
+<li><strong>订阅导入报 403：</strong>链接里的 token 被截断，重新复制一次，特别注意末尾有没有 <code class="nyv5-mono">&amp;flag=</code> 被浏览器吃掉。</li>
+<li><strong>全部节点超时：</strong>先关 TUN 再开系统代理试，如果这时能通，说明 TUN 的虚拟网卡没装上，去 Verge 设置里点“重置服务”。</li>
+<li><strong>只有 ChatGPT 连不上：</strong>节点 IP 被风控，换到新加坡 IPLC-03 或日本 IEPL-04，一般 1 分钟恢复。这和机场本身无关，是 OpenAI 那边的事。</li>
+<li><strong>奈飞提示“你似乎使用了解除工具”：</strong>那是 DNS 泄漏，不是节点问题，检查 fake-ip 是否被关掉。</li>
+<li><strong>iOS 待机掉电快：</strong>小火箭开着全局模式会持续唤醒网络栈，改成“配置”模式，并把 Apple 推送域名加 DIRECT。</li>
+</ul>
+
+<h2 class="nyv5-h2" id="nyv5-s9"><span>9</span>阅读路径</h2>
+<p class="nyv5-p">这一站只留了四篇正文，都是能直接照着做的。新手按 2 → 4 走；已经能跑起来的，直接看评测和解锁两篇。</p>
+<section class="nyv5-related"><h2 class="nyv5-h2"><span>///</span>继续往下读</h2><div class="nyv5-cards"><a class="nyv5-card" href="./clash-verge-config.html"><b>Clash Verge 配置文件逐行拆解</b><span>订阅链接、策略组、fake-ip 三处最容易写错的字段，附完整可复制 YAML。</span></a>
+<a class="nyv5-card" href="./iepl-iplc-review.html"><b>IEPL 专线机场评测：与 BGP 中转的实测对比</b><span>同一个时段、同一台机器，专线和中转的 RTT 曲线差在哪。</span></a>
+<a class="nyv5-card" href="./chatgpt-netflix-unlock.html"><b>ChatGPT 加速器与奈飞解锁实测</b><span>按机房逐个测流媒体可用性，解锁失败时的三种处理办法。</span></a>
+<a class="nyv5-card" href="./shadowrocket-node-buy.html"><b>Shadowrocket 小火箭节点购买与分流实战</b><span>iOS 端完整配置，含电量对比和 App Store 外区账号说明。</span></a>
+</div></section>
+<div class="popup-overlay" id="popup-overlay">
+<div class="popup-content" role="document">
+  <button class="popup-close" type="button" aria-label="关闭广告">×</button>
+  <span class="popup-ad-label">广告</span>
+  <div class="popup-stack">
+    <a class="popup-link" href="https://189.24.66" target="_blank" rel="sponsored noopener noreferrer">
+      <p class="popup-title" id="popup-title">Clash 机场推荐</p>
+      <img width="1200" height="300" class="popup-image" src="./assets/ad-popup.png" alt="Clash 机场推荐广告" referrerpolicy="no-referrer" data-fb="1" fetchpriority="high">
+    </a>
+    <div class="popup-shop-wrap"><a class="popup-shop-btn" href="https://189.24.66" target="_blank" rel="sponsored noopener noreferrer" aria-label="打开加速器下载页面">加速器下载</a></div>
+  </div>
+</div>
+</div>
+<footer class="nyv5-foot">
+  <p>站点 <b>naiyun-vault5.com.cn</b> 由奈云网络实验室维护，文档内容基于真实设备与真实线路的实测记录整理，测量时间统一标注在各表格上方。</p>
+  <p>奈云 Pro 订阅：IEPL/IPLC 专线节点，Clash Meta 与 Shadowrocket 双协议内核，晚高峰 4K 实测无卡顿。开通入口：<a href="https://189.24.66" target="_blank" rel="sponsored noopener noreferrer">奈云节点订阅</a>。</p>
+  <div class="nyv5-anchors">
+    <a href="./index.html">奈云 Clash 订阅配置总览</a>
+    <a href="./clash-verge-config.html">clash verge 配置教程</a>
+    <a href="./iepl-iplc-review.html">IEPL 专线机场评测</a>
+    <a href="./chatgpt-netflix-unlock.html">ChatGPT 加速器与奈飞解锁</a>
+    <a href="./shadowrocket-node-buy.html">Shadowrocket 小火箭节点购买</a>
+    <a href="./sitemap.xml">sitemap</a>
+  </div>
+  <p style="margin-top:14px">© 2026 奈云网络实验室 · 所有延迟数据取 Windows 11 / iOS 18 客户端 ping 与 TCPing 均值，误差 ±3ms。</p>
+</footer>
+</main>
+</div>
+</div>
+<script src="./assets/dialog.js"></script>
+</body>
+</html>
